@@ -1,0 +1,102 @@
+
+#!/bin/bash
+
+# SIMPLE FILE DOWNLOADER
+
+clear
+
+echo "=========================================="
+echo "          SIMPLE FILE DOWNLOADER"
+echo "=========================================="
+
+# Check internet download tools
+
+if ! command -v wget >/dev/null 2>&1 && ! command -v curl >/dev/null 2>&1; then
+    echo "Error: wget or curl is not installed!"
+    echo "Install using: sudo apt install wget curl -y"
+    exit 1
+fi
+
+# Get download link
+
+echo ""
+read -p "Enter File URL: " URL
+
+# Check empty URL
+
+if [ -z "$URL" ]; then
+    echo "Error: URL cannot be empty!"
+    exit 1
+fi
+
+# Validate URL
+
+if [[ ! "$URL" =~ ^https?:// ]]; then
+    echo "Error: Enter a valid HTTP or HTTPS URL!"
+    exit 1
+fi
+
+# Get filename from URL
+
+FILENAME=$(basename "${URL%%\?*}")
+
+if [ -z "$FILENAME" ] || [ "$FILENAME" = "/" ]; then
+    FILENAME="downloaded_file"
+fi
+
+# Avoid overwriting existing files
+
+if [ -e "$FILENAME" ]; then
+    FILENAME="${FILENAME%.*}_$(date +%s).${FILENAME##*.}"
+fi
+
+echo ""
+echo "=========================================="
+echo "Download Started..."
+echo "File Name: $FILENAME"
+echo "=========================================="
+
+# Download using wget or curl
+
+if command -v wget >/dev/null 2>&1; then
+
+    wget --show-progress -O "$FILENAME" "$URL"
+
+    STATUS=$?
+
+else
+
+    curl -fL --progress-bar -o "$FILENAME" "$URL"
+
+    STATUS=$?
+
+fi
+
+# Check download status
+
+echo ""
+
+if [ $STATUS -eq 0 ]; then
+
+    echo "=========================================="
+    echo "       DOWNLOAD SUCCESSFUL!"
+    echo "=========================================="
+
+    echo "File Name: $FILENAME"
+    echo "File Size: $(du -h "$FILENAME" | cut -f1)"
+    echo "Saved Location: $(pwd)/$FILENAME"
+
+else
+
+    echo "=========================================="
+    echo "         DOWNLOAD FAILED!"
+    echo "=========================================="
+
+    rm -f "$FILENAME"
+
+    echo "Please check your URL and internet connection."
+
+fi
+
+echo ""
+echo "Download Process Completed!"

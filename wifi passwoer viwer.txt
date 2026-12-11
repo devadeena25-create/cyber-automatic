@@ -1,0 +1,92 @@
+
+#!/bin/bash
+
+# WIFI PASSWORD VIEWER
+# Uses NetworkManager (nmcli)
+
+clear
+
+echo "=========================================="
+echo "          WIFI PASSWORD VIEWER"
+echo "=========================================="
+
+# Check nmcli installation
+if ! command -v nmcli >/dev/null 2>&1; then
+    echo "Error: nmcli is not installed!"
+    echo "Install NetworkManager first."
+    exit 1
+fi
+
+# Check NetworkManager
+if ! nmcli general status >/dev/null 2>&1; then
+    echo "Error: NetworkManager is not running!"
+    exit 1
+fi
+
+echo ""
+echo "Fetching saved WiFi networks..."
+echo ""
+
+# Get saved WiFi connection names
+mapfile -t networks < <(
+    nmcli -t -f NAME,TYPE connection show |
+    awk -F: '$2=="802-11-wireless" {print substr($0,1,index($0,":")-1)}'
+)
+
+if [ ${#networks[@]} -eq 0 ]; then
+    echo "No saved WiFi networks found!"
+    exit 0
+fi
+
+echo "=========================================="
+echo "         SAVED WIFI NETWORKS"
+echo "=========================================="
+
+for i in "${!networks[@]}"
+do
+    echo "$((i+1)). ${networks[$i]}"
+done
+
+echo "=========================================="
+
+read -p "Enter network number (0 = All): " choice
+
+if ! [[ "$choice" =~ ^[0-9]+$ ]] ||
+   (( choice > ${#networks[@]} )); then
+    echo "Invalid choice!"
+    exit 1
+fi
+
+show_wifi() {
+    local network="$1"
+
+    echo ""
+    echo "------------------------------------------"
+    echo "WiFi Name: $network"
+
+    # Get saved password
+    local password
+    password=$(nmcli --show-secrets -g 802-11-wireless-security.psk \
+        connection show "$network" 2>/dev/null)
+
+    if [ -n "$password" ]; then
+        echo "WiFi Password: $password"
+    else
+        echo "WiFi Password: Not saved or unavailable"
+    fi
+    echo "------------------------------------------"
+}
+
+if (( choice == 0 )); then
+    for network in "${networks[@]}"
+    do
+        show_wifi "$network"
+    done
+else
+    show_wifi "${networks[$((choice-1))]}"
+fi
+
+echo ""
+echo "=========================================="
+echo "          PROCESS COMPLETED"
+echo "=========================================="

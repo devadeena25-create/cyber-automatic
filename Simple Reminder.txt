@@ -1,0 +1,81 @@
+
+#!/bin/bash
+
+# SIMPLE REMINDER SYSTEM
+
+clear
+
+echo "======================================"
+echo "         SIMPLE REMINDER"
+echo "======================================"
+
+# Get reminder message
+
+echo ""
+read -r -p "What should I remind you? " MESSAGE
+
+# Check empty message
+
+if [ -z "$MESSAGE" ]; then
+    echo "Error: Reminder message cannot be empty!"
+    exit 1
+fi
+
+# Get seconds
+
+echo ""
+read -r -p "After how many seconds? " SECONDS
+
+# Validate seconds
+
+if ! [[ "$SECONDS" =~ ^[0-9]+$ ]]; then
+    echo "Error: Please enter a valid number!"
+    exit 1
+fi
+
+# Check zero seconds
+
+if [ "$SECONDS" -eq 0 ]; then
+    echo "Error: Seconds must be greater than zero!"
+    exit 1
+fi
+
+echo ""
+echo "======================================"
+echo "       REMINDER SET SUCCESSFULLY"
+echo "======================================"
+
+echo "Message: $MESSAGE"
+echo "Time: $SECONDS seconds"
+
+echo ""
+echo "Waiting for reminder..."
+
+# Countdown
+
+while [ "$SECONDS" -gt 0 ]
+do
+    echo -ne "Time remaining: $SECONDS seconds \r"
+    sleep 1
+    SECONDS=$((SECONDS - 1))
+done
+
+# Show reminder
+
+echo ""
+echo ""
+echo "======================================"
+echo "          REMINDER ALERT!"
+echo "======================================"
+
+echo ""
+echo "REMINDER: $MESSAGE"
+
+echo ""
+echo "======================================"
+
+# Terminal beep
+
+printf '\a'
+
+echo "Reminder Completed!"

@@ -1,0 +1,112 @@
+
+#!/bin/bash
+
+# FILE ENCRYPTION AND DECRYPTION SYSTEM
+
+while true
+do
+    clear
+
+    echo "======================================"
+    echo "       FILE ENCRYPTOR SYSTEM"
+    echo "======================================"
+
+    echo "1. Encrypt File"
+    echo "2. Decrypt File"
+    echo "3. Exit"
+
+    echo "======================================"
+
+    read -p "Enter your choice: " choice
+
+    case $choice in
+
+    1)
+        echo ""
+        read -p "Enter file name: " filename
+
+        if [ ! -f "$filename" ]; then
+            echo "Error: File not found!"
+            read -p "Press Enter to continue..."
+            continue
+        fi
+
+        output="${filename}.enc"
+
+        if [ -e "$output" ]; then
+            echo "Error: Output file already exists!"
+            read -p "Press Enter to continue..."
+            continue
+        fi
+
+        echo ""
+        echo "Enter Encryption Password:"
+        
+        if openssl enc -aes-256-cbc -salt -pbkdf2 \
+            -iter 200000 -in "$filename" -out "$output"; then
+
+            echo ""
+            echo "File Encrypted Successfully!"
+            echo "Encrypted File: $output"
+        else
+            echo ""
+            echo "Encryption Failed!"
+            rm -f "$output"
+        fi
+
+        ;;
+
+    2)
+        echo ""
+        read -p "Enter encrypted file name (.enc): " filename
+
+        if [ ! -f "$filename" ]; then
+            echo "Error: Encrypted file not found!"
+            read -p "Press Enter to continue..."
+            continue
+        fi
+
+        output="${filename%.enc}.decrypted"
+
+        if [ "$output" = "$filename" ]; then
+            output="${filename}.decrypted"
+        fi
+
+        if [ -e "$output" ]; then
+            echo "Error: Output file already exists!"
+            read -p "Press Enter to continue..."
+            continue
+        fi
+
+        echo ""
+        echo "Enter Decryption Password:"
+
+        if openssl enc -d -aes-256-cbc -pbkdf2 \
+            -iter 200000 -in "$filename" -out "$output"; then
+
+            echo ""
+            echo "File Decrypted Successfully!"
+            echo "Original File: $output"
+        else
+            echo ""
+            echo "Decryption Failed! Wrong Password or Damaged File."
+            rm -f "$output"
+        fi
+
+        ;;
+
+    3)
+        echo "Exiting File Encryptor..."
+        exit 0
+        ;;
+
+    *)
+        echo "Invalid Choice!"
+        ;;
+
+    esac
+
+    echo ""
+    read -p "Press Enter to continue..."
+
+done
